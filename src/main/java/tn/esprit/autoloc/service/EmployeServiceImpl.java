@@ -2,62 +2,72 @@ package tn.esprit.autoloc.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.EmployeMapper;
+import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.IEmployeRepository;
+import tn.esprit.autoloc.web.dto.EmployeDTO;
+import tn.esprit.autoloc.web.dto.EmployeRequestDTO;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class EmployeServiceImpl implements IEmployeService {
 
     private final IEmployeRepository employeRepository;
+    private final EmployeMapper employeMapper;
+    private final IAgenceRepository agenceRepository;
 
     @Override
-    public Employe create(Employe entite) {
-        if (entite.getIdEmploye() != null) {
-            throw new IllegalArgumentException("Un nouveau employe ne doit pas avoir d'identifiant");
-        }
-        valider(entite);
-        return employeRepository.save(entite);
+    @Transactional
+    public EmployeDTO create(EmployeRequestDTO request) {
+        Employe entite = employeMapper.toEntity(request);
+        entite.setAgence(trouverAgence(request.agenceId()));
+        return employeMapper.toDto(employeRepository.save(entite));
     }
 
     @Override
-    public Employe findById(Long id) {
-        return employeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Employe", id));
+    public EmployeDTO findById(Long id) {
+        return employeMapper.toDto(trouverEmploye(id));
     }
 
     @Override
-    public List<Employe> findAll() {
-        return employeRepository.findAll();
+    public List<EmployeDTO> findAll() {
+        return employeRepository.findAll().stream().map(employeMapper::toDto).toList();
     }
 
     @Override
-    public Employe update(Long id, Employe entite) {
-        valider(entite);
-        Employe existant = findById(id);
-        existant.setNom(entite.getNom());
-        existant.setPrenom(entite.getPrenom());
-        existant.setRole(entite.getRole());
-        return employeRepository.save(existant);
+    @Transactional
+    public EmployeDTO update(Long id, EmployeRequestDTO request) {
+        Employe entite = trouverEmploye(id);
+        Agence agence = trouverAgence(request.agenceId());
+        employeMapper.updateEntity(entite, request);
+        entite.setAgence(agence);
+        return employeMapper.toDto(employeRepository.saveAndFlush(entite));
     }
 
     @Override
+    @Transactional
     public void deleteById(Long id) {
         if (!employeRepository.existsById(id)) {
             throw new ResourceNotFoundException("Employe", id);
         }
         employeRepository.deleteById(id);
+        employeRepository.flush();
     }
 
-    private void valider(Employe entite) {
-        if (entite.getNom() == null || entite.getNom().isBlank()) {
-            throw new IllegalArgumentException("Le nom de l'employé est obligatoire");
-        }
-        if (entite.getPrenom() == null || entite.getPrenom().isBlank()) {
-            throw new IllegalArgumentException("Le prénom de l'employé est obligatoire");
-        }
+    private Agence trouverAgence(Long id) {
+        return agenceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Agence", id));
+    }
+
+    private Employe trouverEmploye(Long id) {
+        return employeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Employe", id));
     }
 }

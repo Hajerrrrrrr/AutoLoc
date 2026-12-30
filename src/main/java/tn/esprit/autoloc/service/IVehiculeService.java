@@ -1,18 +1,25 @@
 package tn.esprit.autoloc.service;
 
-import tn.esprit.autoloc.domain.Vehicule;
+import tn.esprit.autoloc.web.dto.VehiculeDTO;
+import tn.esprit.autoloc.web.dto.VehiculeRequestDTO;
 
 import java.util.List;
 
 public interface IVehiculeService {
 
-    Vehicule create(Vehicule entite);
+    VehiculeDTO create(VehiculeRequestDTO request);
 
-    Vehicule findById(Long id);
+    VehiculeDTO findById(Long id);
 
-    List<Vehicule> findAll();
+    List<VehiculeDTO> findAll();
 
-    Vehicule update(Long id, Vehicule entite);
+    VehiculeDTO update(Long id, VehiculeRequestDTO request);
 
     void deleteById(Long id);
+
+    /** Service d'affectation 2 : ajoute un équipement à un véhicule. */
+    VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement);
+
+    /** Service d'affectation 3 : ouvre une maintenance (début aujourd'hui) sur le véhicule d'immatriculation donnée. */
+    VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation);
 }

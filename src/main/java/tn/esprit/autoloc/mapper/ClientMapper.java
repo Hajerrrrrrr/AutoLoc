@@ -2,37 +2,29 @@ package tn.esprit.autoloc.mapper;
 
 import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Client;
-import tn.esprit.autoloc.dto.ClientDTO;
+import tn.esprit.autoloc.web.dto.ClientDTO;
+import tn.esprit.autoloc.web.dto.ClientRequestDTO;
 
 @Component
 public class ClientMapper {
 
-    public ClientDTO toDto(Client client) {
-        if (client == null) return null;
-        return ClientDTO.builder()
-                .idClient(client.getIdClient())
-                .nom(client.getNom())
-                .prenom(client.getPrenom())
-                .email(client.getEmail())
-                .telephone(client.getTelephone())
-                .numPermis(client.getNumPermis())
-                .dateInscription(client.getDateInscription())
-                .build();
-    }
-
-    public Client toEntity(ClientDTO dto) {
-        if (dto == null) return null;
+    public Client toEntity(ClientRequestDTO dto) {
         Client client = new Client();
-        updateEntity(dto, client);
+        updateEntity(client, dto);
         return client;
     }
 
-    public void updateEntity(ClientDTO dto, Client client) {
-        client.setNom(dto.getNom());
-        client.setPrenom(dto.getPrenom());
-        client.setEmail(dto.getEmail());
-        client.setTelephone(dto.getTelephone());
-        client.setNumPermis(dto.getNumPermis());
-        client.setDateInscription(dto.getDateInscription());
+    public void updateEntity(Client client, ClientRequestDTO dto) {
+        client.setNom(dto.nom());
+        client.setPrenom(dto.prenom());
+        client.setEmail(dto.email());
+        client.setTelephone(dto.telephone());
+        client.setNumPermis(dto.numPermis());
+        client.setDateInscription(dto.dateInscription());
+    }
+
+    public ClientDTO toDto(Client client) {
+        return new ClientDTO(client.getIdClient(), client.getNom(), client.getPrenom(), client.getEmail(),
+                client.getTelephone(), client.getNumPermis(), client.getDateInscription());
     }
 }

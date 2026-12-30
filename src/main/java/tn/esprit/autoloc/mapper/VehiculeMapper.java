@@ -2,46 +2,40 @@ package tn.esprit.autoloc.mapper;
 
 import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.domain.Maintenance;
 import tn.esprit.autoloc.domain.Vehicule;
-import tn.esprit.autoloc.dto.VehiculeDTO;
+import tn.esprit.autoloc.web.dto.VehiculeDTO;
+import tn.esprit.autoloc.web.dto.VehiculeRequestDTO;
 
-import java.util.Collections;
 import java.util.List;
 
 @Component
 public class VehiculeMapper {
 
-    public VehiculeDTO toDto(Vehicule vehicule) {
-        if (vehicule == null) return null;
-        List<Long> equipementIds = vehicule.getEquipements() == null
-                ? Collections.emptyList()
-                : vehicule.getEquipements().stream().map(Equipement::getIdEquipement).toList();
-        return VehiculeDTO.builder()
-                .idVehicule(vehicule.getIdVehicule())
-                .immatriculation(vehicule.getImmatriculation())
-                .marque(vehicule.getMarque())
-                .modele(vehicule.getModele())
-                .categorie(vehicule.getCategorie())
-                .tarifJournalier(vehicule.getTarifJournalier())
-                .statut(vehicule.getStatut())
-                .idAgence(vehicule.getAgence() != null ? vehicule.getAgence().getIdAgence() : null)
-                .equipementIds(equipementIds)
-                .build();
-    }
-
-    public Vehicule toEntity(VehiculeDTO dto) {
-        if (dto == null) return null;
+    public Vehicule toEntity(VehiculeRequestDTO dto) {
         Vehicule vehicule = new Vehicule();
-        updateEntity(dto, vehicule);
+        updateEntity(vehicule, dto);
         return vehicule;
     }
 
-    public void updateEntity(VehiculeDTO dto, Vehicule vehicule) {
-        vehicule.setImmatriculation(dto.getImmatriculation());
-        vehicule.setMarque(dto.getMarque());
-        vehicule.setModele(dto.getModele());
-        vehicule.setCategorie(dto.getCategorie());
-        vehicule.setTarifJournalier(dto.getTarifJournalier());
-        vehicule.setStatut(dto.getStatut());
+    /** Copie les attributs simples. Les associations (agence, équipements) sont gérées par le service. */
+    public void updateEntity(Vehicule vehicule, VehiculeRequestDTO dto) {
+        vehicule.setImmatriculation(dto.immatriculation());
+        vehicule.setMarque(dto.marque());
+        vehicule.setModele(dto.modele());
+        vehicule.setCategorie(dto.categorie());
+        vehicule.setTarifJournalier(dto.tarifJournalier());
+        vehicule.setStatut(dto.statut());
+    }
+
+    public VehiculeDTO toDto(Vehicule vehicule) {
+        List<Long> equipementIds = vehicule.getEquipements() == null ? List.of()
+                : vehicule.getEquipements().stream().map(Equipement::getIdEquipement).toList();
+        List<Long> maintenanceIds = vehicule.getMaintenances() == null ? List.of()
+                : vehicule.getMaintenances().stream().map(Maintenance::getIdMaintenance).toList();
+        return new VehiculeDTO(vehicule.getIdVehicule(), vehicule.getImmatriculation(), vehicule.getMarque(),
+                vehicule.getModele(), vehicule.getCategorie(), vehicule.getTarifJournalier(), vehicule.getStatut(),
+                vehicule.getAgence() == null ? null : vehicule.getAgence().getIdAgence(),
+                equipementIds, maintenanceIds);
     }
 }

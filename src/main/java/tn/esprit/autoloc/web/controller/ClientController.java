@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,8 +17,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tn.esprit.autoloc.domain.Client;
 import tn.esprit.autoloc.service.IClientService;
+import tn.esprit.autoloc.web.dto.ClientDTO;
+import tn.esprit.autoloc.web.dto.ClientRequestDTO;
 
 import java.util.List;
 
@@ -34,7 +36,7 @@ public class ClientController {
             @ApiResponse(responseCode = "200", description = "Liste des clients (éventuellement vide)")
     })
     @GetMapping
-    public List<Client> findAll() {
+    public List<ClientDTO> findAll() {
         return clientService.findAll();
     }
 
@@ -44,37 +46,40 @@ public class ClientController {
             @ApiResponse(responseCode = "404", description = "Client introuvable")
     })
     @GetMapping("/{id}")
-    public Client findById(@Parameter(description = "Identifiant du client") @PathVariable Long id) {
+    public ClientDTO findById(@Parameter(description = "Identifiant du client") @PathVariable Long id) {
         return clientService.findById(id);
     }
 
-    @Operation(summary = "Créer un client", description = "Le corps ne doit pas contenir d'identifiant : il est généré par la base.")
+    @Operation(summary = "Créer un client", description = "L'identifiant est généré par la base : il ne figure pas dans le corps.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Client créé"),
-            @ApiResponse(responseCode = "400", description = "Données invalides ou identifiant fourni")
+            @ApiResponse(responseCode = "400", description = "Données invalides (détail par champ dans « erreurs »)"),
+            @ApiResponse(responseCode = "409", description = "E-mail ou numéro de permis déjà utilisé")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Client create(@RequestBody Client client) {
-        return clientService.create(client);
+    public ClientDTO create(@Valid @RequestBody ClientRequestDTO request) {
+        return clientService.create(request);
     }
 
-    @Operation(summary = "Modifier un client", description = "Seuls les attributs simples sont modifiés, pas les associations.")
+    @Operation(summary = "Modifier un client", description = "Remplace les attributs. Un champ optionnel absent laisse la valeur actuelle inchangée.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Client modifié"),
-            @ApiResponse(responseCode = "400", description = "Données invalides"),
-            @ApiResponse(responseCode = "404", description = "Client introuvable")
+            @ApiResponse(responseCode = "400", description = "Données invalides (détail par champ dans « erreurs »)"),
+            @ApiResponse(responseCode = "404", description = "Client introuvable"),
+            @ApiResponse(responseCode = "409", description = "E-mail ou numéro de permis déjà utilisé")
     })
     @PutMapping("/{id}")
-    public Client update(@Parameter(description = "Identifiant du client") @PathVariable Long id,
-                      @RequestBody Client client) {
-        return clientService.update(id, client);
+    public ClientDTO update(@Parameter(description = "Identifiant du client") @PathVariable Long id,
+                        @Valid @RequestBody ClientRequestDTO request) {
+        return clientService.update(id, request);
     }
 
     @Operation(summary = "Supprimer un client")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Client supprimé, aucun contenu renvoyé"),
-            @ApiResponse(responseCode = "404", description = "Client introuvable")
+            @ApiResponse(responseCode = "404", description = "Client introuvable"),
+            @ApiResponse(responseCode = "409", description = "Suppression impossible : enregistrement encore référencé")
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

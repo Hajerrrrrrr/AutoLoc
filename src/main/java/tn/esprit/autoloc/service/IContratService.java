@@ -1,18 +1,23 @@
 package tn.esprit.autoloc.service;
 
-import tn.esprit.autoloc.domain.Contrat;
+import tn.esprit.autoloc.web.dto.ContratDTO;
+import tn.esprit.autoloc.web.dto.ContratRequestDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IContratService {
 
-    Contrat create(Contrat entite);
+    ContratDTO create(ContratRequestDTO request);
 
-    Contrat findById(Long id);
+    ContratDTO findById(Long id);
 
-    List<Contrat> findAll();
+    List<ContratDTO> findAll();
 
-    Contrat update(Long id, Contrat entite);
+    ContratDTO update(Long id, ContratRequestDTO request);
 
     void deleteById(Long id);
+
+    /** Service d'affectation 4 : crée le contrat de la réservation identifiée par ses dates de début et de fin. */
+    ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin);
 }

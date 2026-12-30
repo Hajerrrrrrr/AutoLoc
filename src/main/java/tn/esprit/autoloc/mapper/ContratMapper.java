@@ -1,33 +1,39 @@
 package tn.esprit.autoloc.mapper;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Contrat;
-import tn.esprit.autoloc.dto.ContratDTO;
+import tn.esprit.autoloc.web.dto.ContratDTO;
+import tn.esprit.autoloc.web.dto.ContratRequestDTO;
+import tn.esprit.autoloc.web.dto.PaiementDTO;
+
+import java.util.List;
 
 @Component
+@RequiredArgsConstructor
 public class ContratMapper {
 
-    public ContratDTO toDto(Contrat contrat) {
-        if (contrat == null) return null;
-        return ContratDTO.builder()
-                .idContrat(contrat.getIdContrat())
-                .dateSignature(contrat.getDateSignature())
-                .montantTotal(contrat.getMontantTotal())
-                .valide(contrat.isValide())
-                .idReservation(contrat.getReservation() != null ? contrat.getReservation().getIdReservation() : null)
-                .build();
-    }
+    private final PaiementMapper paiementMapper;
 
-    public Contrat toEntity(ContratDTO dto) {
-        if (dto == null) return null;
+    public Contrat toEntity(ContratRequestDTO dto) {
         Contrat contrat = new Contrat();
-        updateEntity(dto, contrat);
+        updateEntity(contrat, dto);
         return contrat;
     }
 
-    public void updateEntity(ContratDTO dto, Contrat contrat) {
-        contrat.setDateSignature(dto.getDateSignature());
-        contrat.setMontantTotal(dto.getMontantTotal());
-        contrat.setValide(dto.isValide());
+    /** Copie les attributs simples. La réservation et les paiements sont gérés par le service. */
+    public void updateEntity(Contrat contrat, ContratRequestDTO dto) {
+        contrat.setDateSignature(dto.dateSignature());
+        contrat.setMontantTotal(dto.montantTotal());
+        contrat.setValide(dto.valide());
+    }
+
+    public ContratDTO toDto(Contrat contrat) {
+        List<PaiementDTO> paiements = contrat.getPaiements() == null ? List.of()
+                : contrat.getPaiements().stream().map(paiementMapper::toDto).toList();
+        return new ContratDTO(contrat.getIdContrat(), contrat.getDateSignature(), contrat.getMontantTotal(),
+                contrat.isValide(),
+                contrat.getReservation() == null ? null : contrat.getReservation().getIdReservation(),
+                paiements);
     }
 }

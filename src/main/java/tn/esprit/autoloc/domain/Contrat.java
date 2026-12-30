@@ -2,10 +2,10 @@ package tn.esprit.autoloc.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -32,7 +32,7 @@ public class Contrat {
     @OneToOne
     private Reservation reservation;
 
-    @JsonIgnore
-    @OneToMany(mappedBy = "contrat")
-    private List<Paiement> paiements;
+    // Composition : les paiements vivent et meurent avec leur contrat.
+    @OneToMany(mappedBy = "contrat", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Paiement> paiements = new ArrayList<>();
 }

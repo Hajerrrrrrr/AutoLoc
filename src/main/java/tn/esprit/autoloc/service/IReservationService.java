@@ -1,18 +1,26 @@
 package tn.esprit.autoloc.service;
 
-import tn.esprit.autoloc.domain.Reservation;
+import tn.esprit.autoloc.web.dto.ReservationRequestDTO;
+import tn.esprit.autoloc.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.web.dto.ReservationWithContratRequestDTO;
 
 import java.util.List;
 
 public interface IReservationService {
 
-    Reservation create(Reservation entite);
+    ReservationResponseDTO create(ReservationRequestDTO request);
 
-    Reservation findById(Long id);
+    ReservationResponseDTO findById(Long id);
 
-    List<Reservation> findAll();
+    List<ReservationResponseDTO> findAll();
 
-    Reservation update(Long id, Reservation entite);
+    ReservationResponseDTO update(Long id, ReservationRequestDTO request);
 
     void deleteById(Long id);
+
+    /** Service d'affectation 1 : rattache la réservation au client identifié par son nom et son prénom. */
+    ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom);
+
+    /** Service d'affectation 5 : crée la réservation et son contrat dans une seule transaction. */
+    ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO);
 }

@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,8 +17,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.service.IAgenceService;
+import tn.esprit.autoloc.web.dto.AgenceDTO;
+import tn.esprit.autoloc.web.dto.AgenceRequestDTO;
 
 import java.util.List;
 
@@ -34,7 +36,7 @@ public class AgenceController {
             @ApiResponse(responseCode = "200", description = "Liste des agences (éventuellement vide)")
     })
     @GetMapping
-    public List<Agence> findAll() {
+    public List<AgenceDTO> findAll() {
         return agenceService.findAll();
     }
 
@@ -44,37 +46,38 @@ public class AgenceController {
             @ApiResponse(responseCode = "404", description = "Agence introuvable")
     })
     @GetMapping("/{id}")
-    public Agence findById(@Parameter(description = "Identifiant de l'agence") @PathVariable Long id) {
+    public AgenceDTO findById(@Parameter(description = "Identifiant de l'agence") @PathVariable Long id) {
         return agenceService.findById(id);
     }
 
-    @Operation(summary = "Créer une agence", description = "Le corps ne doit pas contenir d'identifiant : il est généré par la base.")
+    @Operation(summary = "Créer une agence", description = "L'identifiant est généré par la base : il ne figure pas dans le corps.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Agence créée"),
-            @ApiResponse(responseCode = "400", description = "Données invalides ou identifiant fourni")
+            @ApiResponse(responseCode = "400", description = "Données invalides (détail par champ dans « erreurs »)")
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Agence create(@RequestBody Agence agence) {
-        return agenceService.create(agence);
+    public AgenceDTO create(@Valid @RequestBody AgenceRequestDTO request) {
+        return agenceService.create(request);
     }
 
-    @Operation(summary = "Modifier une agence", description = "Seuls les attributs simples sont modifiés, pas les associations.")
+    @Operation(summary = "Modifier une agence", description = "Remplace les attributs. Un champ optionnel absent laisse la valeur actuelle inchangée.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Agence modifiée"),
-            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "400", description = "Données invalides (détail par champ dans « erreurs »)"),
             @ApiResponse(responseCode = "404", description = "Agence introuvable")
     })
     @PutMapping("/{id}")
-    public Agence update(@Parameter(description = "Identifiant de l'agence") @PathVariable Long id,
-                      @RequestBody Agence agence) {
-        return agenceService.update(id, agence);
+    public AgenceDTO update(@Parameter(description = "Identifiant de l'agence") @PathVariable Long id,
+                        @Valid @RequestBody AgenceRequestDTO request) {
+        return agenceService.update(id, request);
     }
 
     @Operation(summary = "Supprimer une agence")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Agence supprimée, aucun contenu renvoyé"),
-            @ApiResponse(responseCode = "404", description = "Agence introuvable")
+            @ApiResponse(responseCode = "404", description = "Agence introuvable"),
+            @ApiResponse(responseCode = "409", description = "Suppression impossible : enregistrement encore référencé")
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

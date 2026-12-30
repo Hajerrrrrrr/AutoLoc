@@ -2,65 +2,61 @@ package tn.esprit.autoloc.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Client;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.mapper.ClientMapper;
 import tn.esprit.autoloc.repository.IClientRepository;
+import tn.esprit.autoloc.web.dto.ClientDTO;
+import tn.esprit.autoloc.web.dto.ClientRequestDTO;
 
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ClientServiceImpl implements IClientService {
 
     private final IClientRepository clientRepository;
+    private final ClientMapper clientMapper;
 
     @Override
-    public Client create(Client entite) {
-        if (entite.getIdClient() != null) {
-            throw new IllegalArgumentException("Un nouveau client ne doit pas avoir d'identifiant");
-        }
-        valider(entite);
-        return clientRepository.save(entite);
+    @Transactional
+    public ClientDTO create(ClientRequestDTO request) {
+        Client entite = clientMapper.toEntity(request);
+        return clientMapper.toDto(clientRepository.save(entite));
     }
 
     @Override
-    public Client findById(Long id) {
-        return clientRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Client", id));
+    public ClientDTO findById(Long id) {
+        return clientMapper.toDto(trouverClient(id));
     }
 
     @Override
-    public List<Client> findAll() {
-        return clientRepository.findAll();
+    public List<ClientDTO> findAll() {
+        return clientRepository.findAll().stream().map(clientMapper::toDto).toList();
     }
 
     @Override
-    public Client update(Long id, Client entite) {
-        valider(entite);
-        Client existant = findById(id);
-        existant.setNom(entite.getNom());
-        existant.setPrenom(entite.getPrenom());
-        existant.setEmail(entite.getEmail());
-        existant.setTelephone(entite.getTelephone());
-        existant.setNumPermis(entite.getNumPermis());
-        existant.setDateInscription(entite.getDateInscription());
-        return clientRepository.save(existant);
+    @Transactional
+    public ClientDTO update(Long id, ClientRequestDTO request) {
+        Client entite = trouverClient(id);
+        clientMapper.updateEntity(entite, request);
+        return clientMapper.toDto(clientRepository.saveAndFlush(entite));
     }
 
     @Override
+    @Transactional
     public void deleteById(Long id) {
         if (!clientRepository.existsById(id)) {
             throw new ResourceNotFoundException("Client", id);
         }
         clientRepository.deleteById(id);
+        clientRepository.flush();
     }
 
-    private void valider(Client entite) {
-        if (entite.getNom() == null || entite.getNom().isBlank()) {
-            throw new IllegalArgumentException("Le nom du client est obligatoire");
-        }
-        if (entite.getEmail() == null || entite.getEmail().isBlank()) {
-            throw new IllegalArgumentException("L'e-mail du client est obligatoire");
-        }
+    private Client trouverClient(Long id) {
+        return clientRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Client", id));
     }
 }

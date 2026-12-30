@@ -2,27 +2,23 @@ package tn.esprit.autoloc.mapper;
 
 import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Equipement;
-import tn.esprit.autoloc.dto.EquipementDTO;
+import tn.esprit.autoloc.web.dto.EquipementDTO;
+import tn.esprit.autoloc.web.dto.EquipementRequestDTO;
 
 @Component
 public class EquipementMapper {
 
-    public EquipementDTO toDto(Equipement equipement) {
-        if (equipement == null) return null;
-        return EquipementDTO.builder()
-                .idEquipement(equipement.getIdEquipement())
-                .libelle(equipement.getLibelle())
-                .build();
-    }
-
-    public Equipement toEntity(EquipementDTO dto) {
-        if (dto == null) return null;
+    public Equipement toEntity(EquipementRequestDTO dto) {
         Equipement equipement = new Equipement();
-        updateEntity(dto, equipement);
+        updateEntity(equipement, dto);
         return equipement;
     }
 
-    public void updateEntity(EquipementDTO dto, Equipement equipement) {
-        equipement.setLibelle(dto.getLibelle());
+    public void updateEntity(Equipement equipement, EquipementRequestDTO dto) {
+        equipement.setLibelle(dto.libelle());
+    }
+
+    public EquipementDTO toDto(Equipement equipement) {
+        return new EquipementDTO(equipement.getIdEquipement(), equipement.getLibelle());
     }
 }
